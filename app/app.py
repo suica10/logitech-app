@@ -155,17 +155,26 @@ def _send_vk(vk, key_up):
 
 def inject_sequence(sequence):
     """Inject e.g. 'ctrl+shift+t', 'alt+Left', or a single token like
-    'browser_back'. Tokens are case-insensitive."""
-    tokens = [t.strip().lower() for t in sequence.split("+") if t.strip()]
-    vks = []
-    for tok in tokens:
-        if tok not in VK:
-            raise ValueError(f"unknown key token: {tok!r} in {sequence!r}")
-        vks.append(VK[tok])
-    for vk in vks:
-        _send_vk(vk, key_up=False)
-    for vk in reversed(vks):
-        _send_vk(vk, key_up=True)
+    'browser_back'. Tokens are case-insensitive.
+
+    A comma separates sequential strokes: 'esc,Right' presses ESC,
+    releases it, then presses Right. '+' inside one stroke is a chord
+    (all keys down together, released in reverse).
+    """
+    strokes = [s.strip() for s in sequence.split(",") if s.strip()]
+    for i, stroke in enumerate(strokes):
+        tokens = [t.strip().lower() for t in stroke.split("+") if t.strip()]
+        vks = []
+        for tok in tokens:
+            if tok not in VK:
+                raise ValueError(f"unknown key token: {tok!r} in {sequence!r}")
+            vks.append(VK[tok])
+        for vk in vks:
+            _send_vk(vk, key_up=False)
+        for vk in reversed(vks):
+            _send_vk(vk, key_up=True)
+        if i < len(strokes) - 1:
+            time.sleep(0.15)
 
 
 # --------------------------------------------------------------------------
